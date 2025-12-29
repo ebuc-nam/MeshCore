@@ -344,8 +344,8 @@ void MyMesh::logRx(mesh::Packet *pkt, int len, float score) {
     bridge.sendPacket(pkt);
   }
 #endif
-
   if (_logging) {
+#ifndef LOG_RECV_TTY
     File f = openAppend(PACKET_LOG_FILE);
     if (f) {
       f.print(getLogDateTime());
@@ -361,6 +361,16 @@ void MyMesh::logRx(mesh::Packet *pkt, int len, float score) {
       }
       f.close();
     }
+#endif
+#ifdef LOG_RECV_TTY
+    // Copy f.printf message but send to serial
+    char tty_log[128];
+    sprintf(tty_log, ": RX | btot=%03d (type=%03d, route=%s, bpay=%03d) SNR=%03d RSSI=%04d score=%04d",
+            len, pkt->getPayloadType(), pkt->isRouteDirect() ? "D" : "F", pkt->payload_len,
+            (int)_radio->getLastSNR(), (int)_radio->getLastRSSI(), (int)(score * 1000));
+    Serial.print(getLogDateTime());
+    Serial.println(tty_log);
+#endif
   }
 }
 
@@ -370,12 +380,12 @@ void MyMesh::logTx(mesh::Packet *pkt, int len) {
     bridge.sendPacket(pkt);
   }
 #endif
-
   if (_logging) {
+#ifndef LOG_TX_TTY
     File f = openAppend(PACKET_LOG_FILE);
     if (f) {
       f.print(getLogDateTime());
-      f.printf(": TX, len=%d (type=%d, route=%s, payload_len=%d)", len, pkt->getPayloadType(),
+      f.printf(": TX | btot=%d (type=%d, route=%s, bpay=%d)", len, pkt->getPayloadType(),
                pkt->isRouteDirect() ? "D" : "F", pkt->payload_len);
 
       if (pkt->getPayloadType() == PAYLOAD_TYPE_PATH || pkt->getPayloadType() == PAYLOAD_TYPE_REQ ||
@@ -386,6 +396,14 @@ void MyMesh::logTx(mesh::Packet *pkt, int len) {
       }
       f.close();
     }
+#endif
+#ifdef LOG_TX_TTY
+    char tty_log[128];
+    sprintf(tty_log, ": TX, btot=%03d (type=%03d, route=%s, payload_len=%03d)",
+            len, pkt->getPayloadType(), pkt->isRouteDirect() ? "D" : "F", pkt->payload_len,);
+    Serial.print(getLogDateTime());
+    Serial.println(tty_log);
+#endif
   }
 }
 
